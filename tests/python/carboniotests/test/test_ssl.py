@@ -1931,8 +1931,6 @@ class SSLObjectTests(unittest.TestCase):
         c_in.write(s_out.read())
         client.unwrap()
 
-    @unittest.skip("mobile-exp keeps CPython 3.13.15's _ssl.c, which has no eMudhra distrust "
-                   "check (gh-160040); it comes with the python3 upgrade")
     def test_distrusted_spki(self):
         # gh-160040: the server chain is otherwise valid, but the eMudhra
         # intermediate's public key is on the _ssl distrusted list, so

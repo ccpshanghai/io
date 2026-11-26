@@ -1,5 +1,5 @@
 diff --git a/src/selectmodule.c b/src/selectmodule.c
-index f69df69..44daec8 100644
+index 50788e5..ae7fd22 100644
 --- a/src/selectmodule.c
 +++ b/src/selectmodule.c
 @@ -2,6 +2,8 @@
@@ -17,14 +17,14 @@ index f69df69..44daec8 100644
  #include "Python.h"
 -#include "pycore_fileutils.h"     // _Py_set_inheritable()
 -#include "pycore_import.h"        // _PyImport_GetModuleAttrString()
--#include "pycore_time.h"          // _PyTime_FromSecondsObject()
+-#include "pycore_time.h"          // _PyTime_t
 +#include "internal/pycore_fileutils.h"     // _Py_set_inheritable()
 +#include "internal/pycore_import.h"        // _PyImport_GetModuleAttrString()
-+#include "internal/pycore_time.h"          // _PyTime_FromSecondsObject()
++#include "internal/pycore_time.h"          // _PyTime_t
+ #include "structmember.h"         // PyMemberDef
  
  #include <stdbool.h>
- #include <stddef.h>               // offsetof()
-@@ -2853,7 +2855,7 @@ static struct PyModuleDef selectmodule = {
+@@ -2801,7 +2803,7 @@ static struct PyModuleDef selectmodule = {
  };
  
  PyMODINIT_FUNC

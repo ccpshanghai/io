@@ -27,8 +27,8 @@ const char* g_moduleName = "_socket";
 static_assert( sizeof( SOCKET_T ) == sizeof( uv_os_fd_t ), "Mismatching size between SOCKET_T and uv_os_fd_t" );
 
 // These are MSVC/Windows facilities, so every other platform needs the shims -- not just
-// Apple. Guarding on __APPLE__ meant Android got neither memcpy_s/memmove_s nor ULONG and
-// failed with undeclared identifiers.
+// Apple and glibc. Guarding on __APPLE__ || __linux__ left Android (bionic) without
+// memcpy_s/memmove_s and ULONG.
 #if !defined( _WIN32 )
 // AppleClang doesn't know the _s versions yet, so we are forced to do the unsafe thing
 #ifndef __STDC_LIB_EXT1_
