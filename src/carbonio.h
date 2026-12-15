@@ -225,6 +225,8 @@ public:
 protected:
 	static void readCallback( uv_stream_t* client, ssize_t nread, const uv_buf_t* buf );
 	virtual int startRead();
+	// Accounts for the m_received_len bytes the read delivered.
+	virtual void commitReceived();
 	virtual PyObject* constructResult( HandleData* data ) const;
 
 	Py_ssize_t m_requested_len{0};
@@ -242,6 +244,7 @@ public:
 private:
 	int startRead() override;
 	static void alloc(uv_handle_t* handle, size_t size, uv_buf_t* buf);
+	void commitReceived() override;
 	PyObject* constructResult( HandleData* data ) const override;
 
 	char* m_buf{nullptr};
