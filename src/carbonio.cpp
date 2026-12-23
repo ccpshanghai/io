@@ -634,16 +634,10 @@ PyObject* StreamRecvRequest::execute()
 			return nullptr;
 		}
 	}
-	commitReceived();
+	m_requestData->bufWritePos += m_received_len;
 	s_bytesReceived += m_received_len;
 
 	return constructResult( data );
-}
-
-void StreamRecvRequest::commitReceived()
-{
-	// growingBufferAlloc read the bytes into the socket's buffer, after the bytes already there.
-	m_requestData->bufWritePos += m_received_len;
 }
 
 PyObject* StreamRecvRequest::constructResult( HandleData* data ) const
@@ -1626,35 +1620,34 @@ void StreamRecvIntoRequest::alloc( uv_handle_t* handle, size_t size, uv_buf_t* b
 {
 	auto* data = reinterpret_cast<HandleData*>(handle->data);
 	auto request = std::reinterpret_pointer_cast<StreamRecvIntoRequest>(data->requestData->receiveRequest);
-
-	// execute() reads from the socket only when the socket's buffer is empty, so the bytes go
-	// straight into the caller's buffer and never pass through the socket's.
-	assert( data->requestData->bufWritePos == data->requestData->bufReadPos );
+	auto requestData = std::reinterpret_pointer_cast<RequestData>( data->requestData );
 
 	buf->base = request->m_buf;
 	buf->len = ULONG( request->m_requested_len );
-}
 
-void StreamRecvIntoRequest::commitReceived()
-{
-	// The bytes read are in the caller's buffer (alloc), not in the socket's: its positions stay.
+	ssize_t unreadBytes = requestData->bufWritePos - requestData->bufReadPos;
+
+	// StreamRecvRequest's receive function should ensure that uv_read_start
+	// doesn't get called when we already have all the data on hand.
+	assert(unreadBytes < request->m_requested_len);
+
+	if( unreadBytes > 0 )
+	{
+		auto copyAmount = unreadBytes < request->m_requested_len ? unreadBytes : request->m_requested_len;
+		memcpy_s(buf->base, copyAmount, requestData->buf.base + requestData->bufReadPos, copyAmount);
+
+		buf->base += copyAmount;
+		buf->len -= ULONG( copyAmount );
+		requestData->bufReadPos += copyAmount;
+	}
 }
 
 PyObject* StreamRecvIntoRequest::constructResult( HandleData* data ) const
 {
-	if( m_received_len > 0 )
-	{
-		return PyLong_FromSsize_t( m_received_len );
-	}
-	// Bytes an earlier recv() left in the socket's buffer (none after a read that reached the end).
 	ssize_t bufferedAmount = m_requestData->bufWritePos - m_requestData->bufReadPos;
 	auto chunkSize = bufferedAmount < m_requested_len ? bufferedAmount : m_requested_len;
-	if( chunkSize > 0 )
-	{
-		memcpy_s( m_buf, m_requested_len, m_requestData->buf.base + m_requestData->bufReadPos, chunkSize );
-	}
 	m_requestData->bufReadPos += chunkSize;
-	return PyLong_FromSsize_t( chunkSize );
+	return PyLong_FromSsize_t(chunkSize);
 }
 
 StreamConnectRequest::StreamConnectRequest( PySocketSockObject* socket, struct sockaddr* address ) :
